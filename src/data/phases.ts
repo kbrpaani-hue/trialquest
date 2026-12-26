@@ -1,0 +1,118 @@
+import type { Phase } from '../types';
+
+export const PHASES: Phase[] = [
+  {
+    id: 'p0',
+    order: 0,
+    title: 'Foundations of Clinical Research',
+    short: 'Foundations',
+    weeks: 'Weeks 1–2',
+    summary:
+      'Start where every data manager starts: what a trial is, who does what, how a protocol becomes data, and the difference between a lab value, a date and a lie.',
+    topics: ['The CDM role', 'Trial phases & lifecycle', 'Reading a protocol', 'Data types & scales', 'Source data', 'Metadata', 'Privacy basics'],
+    milestone: 'Map one public trial protocol: primary endpoint, visit schedule, ten data fields and their units.',
+    color: '#0d9488',
+    colorInk: '#115e59',
+    icon: 'compass',
+  },
+  {
+    id: 'p1',
+    order: 1,
+    title: 'Regulations & Computer System Validation',
+    short: 'Regulations',
+    weeks: 'Weeks 2–4',
+    summary:
+      'The rules that make data trustworthy: ICH-GCP, 21 CFR Part 11, EU Annex 11, ALCOA+ and how a validated system earns its release.',
+    topics: ['ICH-GCP (E6(R2), E6(R3))', '21 CFR Part 11', 'EU GMP Annex 11', 'ALCOA+ data integrity', 'GAMP 5', 'Risk-based validation', 'URS, IQ/OQ/PQ, UAT', 'Change control'],
+    milestone: 'Write a mini validation pack for a mock EDC: five requirements, a risk note, three OQ scripts and a traceability row.',
+    color: '#0ea5e9',
+    colorInk: '#075985',
+    icon: 'scale',
+  },
+  {
+    id: 'p2',
+    order: 2,
+    title: 'CDISC Standards',
+    short: 'CDISC',
+    weeks: 'Weeks 4–6',
+    summary:
+      'The common language of submission data. CDASH for collection, SDTM for tabulation, ADaM for analysis and Define-XML to explain it all.',
+    topics: ['CDISC overview', 'CDASH', 'SDTM domains & variables', 'Dates & --DY', 'SUPP-- and RELREC', 'ADaM: ADSL, BDS, OCCDS, ADTTE', 'Define-XML', 'Controlled terminology'],
+    milestone: 'Turn a set of CDASH fields into a hand-written SDTM map and an ADaM sketch.',
+    color: '#8b5cf6',
+    colorInk: '#5b21b6',
+    icon: 'database',
+  },
+  {
+    id: 'p3',
+    order: 3,
+    title: 'Study Start-Up & CRF/eCRF Design',
+    short: 'Start-Up',
+    weeks: 'Weeks 6–9',
+    summary:
+      'Before a single participant is enrolled, data managers design the CRFs, the EDC, the edit checks and the documents that govern them. Get this phase wrong and the whole study pays for it.',
+    topics: ['CRF design', 'CDASH naming', 'EDC build', 'IRT/RTSM', 'UAT', 'DVP & DMP', 'Edit checks', 'Site training'],
+    milestone: 'Draft a CRF annotation sheet and five edit checks for two visits of a mock diabetes study.',
+    color: '#f59e0b',
+    colorInk: '#92400e',
+    icon: 'clipboard',
+  },
+  {
+    id: 'p4',
+    order: 4,
+    title: 'Data Collection, Cleaning & Query Management',
+    short: 'Cleaning',
+    weeks: 'Weeks 9–12',
+    summary:
+      'The daily heartbeat of CDM: data arrive, edit checks fire, queries go out, sites answer, medical coders code, and external vendors reconcile.',
+    topics: ['Data entry & SDV', 'Query lifecycle', 'Ageing & metrics', 'Medical coding', 'MedDRA', 'WHO Drug', 'Central labs & PK', 'SAE reconciliation'],
+    milestone: 'Work a 20-row mock data review listing: raise queries, close three, and document the coding plus reconciliation checks.',
+    color: '#e11d48',
+    colorInk: '#9f1239',
+    icon: 'filter',
+  },
+  {
+    id: 'p5',
+    order: 5,
+    title: 'Analysis Data & Database Lock',
+    short: 'Lock',
+    weeks: 'Weeks 12–14',
+    summary:
+      'The finish line is not a finish line — it is a gate. Learn the pre-lock review, the clean-database criteria, the lock process and what happens to data afterwards.',
+    topics: ['Pre-lock review', 'Data review listings', 'Blinded data review', 'Lock checklist', 'Unlock & post-lock changes', 'Audit trail review', 'Archiving', 'eTMF basics'],
+    milestone: 'Produce a lock-readiness checklist and a mock sign-off packet for a study snapshot.',
+    color: '#10b981',
+    colorInk: '#065f46',
+    icon: 'lock',
+  },
+  {
+    id: 'p6',
+    order: 6,
+    title: 'Tools, Metrics & Technology',
+    short: 'Tools',
+    weeks: 'Weeks 14–17',
+    summary:
+      'What data managers actually do with Excel, SAS, SQL and metrics — plus the study-level risk dashboards that keep trials on track.',
+    topics: ['Excel for data review', 'Pivot tables & lookups', 'SAS PROC steps', 'SQL joins & summaries', 'Data transfers', 'RBQM & KRI', 'Automation & AI', 'SDV vs SDR'],
+    milestone: 'Write five SQL queries and one SAS DATA/PROC step against a mock lab dataset; build a small KRI summary.',
+    color: '#6366f1',
+    colorInk: '#3730a3',
+    icon: 'gauge',
+  },
+  {
+    id: 'p7',
+    order: 7,
+    title: 'Career & Interviews',
+    short: 'Career',
+    weeks: 'Ongoing',
+    summary:
+      'Turn skills into offers: a résumé that shows data ownership, portfolio artefacts you can walk someone through, the questions interviewers really ask and a capstone to prove it.',
+    topics: ['CDM résumé', 'Portfolio artefacts', 'Interview Q&A', 'Scenario questions', 'Certifications', 'Capstone project', 'Job search'],
+    milestone: 'Publish a capstone folder (CRF, DVP, UAT, review listing, lock checklist) and complete a mock interview.',
+    color: '#64748b',
+    colorInk: '#334155',
+    icon: 'briefcase',
+  },
+];
+
+export const PHASE_MAP: Record<string, Phase> = Object.fromEntries(PHASES.map((p) => [p.id, p]));

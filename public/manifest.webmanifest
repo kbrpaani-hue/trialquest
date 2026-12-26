@@ -1,0 +1,25 @@
+{
+  "name": "TrialQuest — Clinical Data Management Academy",
+  "short_name": "TrialQuest",
+  "description": "Offline-first study companion for becoming a clinical data manager: 24 lessons on GCP, 21 CFR Part 11, CDISC SDTM/ADaM, MedDRA and data cleaning, plus quizzes, flashcards, a visit-window lab, SDTM explorer, SQL/SAS snippets and a focus timer.",
+  "id": "./",
+  "start_url": "./#/",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#06110f",
+  "theme_color": "#06110f",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Lessons", "url": "./#/lessons" },
+    { "name": "Quizzes & Cards", "url": "./#/practice" },
+    { "name": "Lab & Tools", "url": "./#/lab" },
+    { "name": "Focus Timer", "url": "./#/focus" }
+  ]
+}

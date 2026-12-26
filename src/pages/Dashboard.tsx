@@ -1,0 +1,622 @@
+import {
+  BookOpen,
+  Clock,
+  Flame,
+  Target,
+  ArrowRight,
+  CheckCircle2,
+  Circle,
+  CalendarDays,
+  Timer,
+  Layers,
+  Footprints,
+  Zap,
+  ShieldCheck,
+  Database,
+  Filter,
+  Lock,
+  Gauge,
+  Award,
+  ListChecks,
+  Sparkles,
+  Flag,
+  TrendingUp,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useProgress } from '../state/ProgressContext';
+import { phaseTint } from '../lib/phase';
+import {
+  CURRICULUM_MINUTES,
+  LESSONS,
+  LESSON_MAP,
+  PHASES,
+  PHASE_MAP,
+  WEEK_ONE_PLAN,
+  nextLessonId,
+} from '../data';
+import {
+  dateKey,
+  daysUntilStart,
+  formatDateShort,
+  formatMinutes,
+  parseDateKey,
+  planSchedule,
+  programDay,
+  type PaceStatus,
+} from '../lib/logic';
+import { ACHIEVEMENTS, type AchievementIcon } from '../lib/achievements';
+import { ProgressRing } from '../components/ProgressRing';
+import { HeroCircuit } from '../components/CircuitArt';
+
+export function StatTrend() {
+  return (
+    <span className="stat-trend" aria-hidden="true">
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+        <i key={n} />
+      ))}
+    </span>
+  );
+}
+
+const ACH_ICON: Record<AchievementIcon, LucideIcon> = {
+  footprints: Footprints,
+  zap: Zap,
+  flame: Flame,
+  shield: ShieldCheck,
+  database: Database,
+  filter: Filter,
+  lock: Lock,
+  gauge: Gauge,
+  clock: Clock,
+  award: Award,
+};
+
+const PACE_LABEL: Record<PaceStatus, string> = {
+  'no-target': 'No deadline',
+  'on-pace': 'On pace',
+  behind: 'Behind target',
+  done: 'Curriculum done',
+  'target-passed': 'Target passed',
+};
+
+function greeting(hour: number): string {
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
+export function Dashboard() {
+  const { state, stats, toggleTask } = useProgress();
+  const now = new Date();
+  const todayKey = dateKey(now);
+  const dayNum = programDay(state.startDate, todayKey);
+  const daysToStart = daysUntilStart(state.startDate, todayKey);
+  const startLabel = parseDateKey(state.startDate).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const nextId = nextLessonId(state.lessons);
+  const nextLesson = nextId ? LESSON_MAP[nextId] : undefined;
+  const nextPhase = nextLesson ? PHASE_MAP[nextLesson.phaseId] : undefined;
+
+  const currentPhase =
+    PHASES.find((p) => (stats.phaseProgress[p.id]?.percent ?? 0) < 100) ?? PHASES[PHASES.length - 1];
+
+  const todayPlan = dayNum >= 1 && dayNum <= WEEK_ONE_PLAN.length ? WEEK_ONE_PLAN[dayNum - 1] : null;
+  const previewPlan = dayNum === 0 ? WEEK_ONE_PLAN[0] : null;
+  const goalPct = Math.min(100, Math.round((stats.todayMinutes / state.dailyGoalMinutes) * 100));
+  const unlocked = ACHIEVEMENTS.filter((a) => a.unlocked(stats)).length;
+
+  // Study minutes already covered by completed lessons, so the projection tightens as you progress.
+  const completedCurriculumMinutes = LESSONS.reduce(
+    (sum, l) => sum + (state.lessons[l.id]?.completed ? l.minutes + l.quiz.length * 2 : 0),
+    0,
+  );
+  const plan = planSchedule({
+    startDate: state.startDate,
+    dailyGoalMinutes: state.dailyGoalMinutes,
+    targetDate: state.targetDate,
+    todayKey,
+    totalMinutes: CURRICULUM_MINUTES,
+    completedMinutes: completedCurriculumMinutes,
+  });
+  const targetDate = state.targetDate;
+
+  return (
+    <div className="page dashboard">
+      {/* ── Hero ───────────────────────────────────────────── */}
+      <section className="hero">
+        <HeroCircuit />
+        <div className="hero-main">
+          <div className="hero-eyebrow">
+            <Sparkles size={14} />
+            {greeting(now.getHours())} · {now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
+          </div>
+          {dayNum === 0 ? (
+            <>
+              <h2 className="hero-title">
+                Your journey starts in {daysToStart} day{daysToStart === 1 ? '' : 's'}
+              </h2>
+              <p className="hero-sub">
+                Kickoff is <strong>{startLabel}</strong>. Nothing is locked — preview Day 1, explore the roadmap, or
+                get a head start on the first lesson right now.
+              </p>
+            </>
+          ) : stats.completedLessons === stats.totalLessons ? (
+            <>
+              <h2 className="hero-title">Curriculum complete — you did it! 🎉</h2>
+              <p className="hero-sub">
+                All {stats.totalLessons} lessons are done. Now sharpen your interview answers, polish your capstone
+                portfolio, and start applying.
+              </p>
+            </>
+          ) : todayPlan ? (
+            <>
+              <h2 className="hero-title">
+                Day {dayNum}: {todayPlan.title}
+              </h2>
+              <p className="hero-sub">
+                Your daily plan is ready below. Read, practise, then check yourself — consistency beats intensity.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 className="hero-title">Day {dayNum} of your journey</h2>
+              <p className="hero-sub">
+                One lesson at a time. Keep the streak alive and let coverage close on your skills.
+              </p>
+            </>
+          )}
+          <div className="hero-actions">
+            <a
+              className="btn btn-hero"
+              href={nextLesson ? `#/lessons/${nextLesson.id}` : '#/practice'}
+            >
+              {nextLesson ? (stats.completedLessons === 0 ? 'Start first lesson' : 'Continue learning') : 'Go to practice'}
+              <ArrowRight size={16} />
+            </a>
+            <a className="btn btn-hero-ghost" href="#/focus">
+              <Timer size={16} /> Focus timer
+            </a>
+          </div>
+          <div className="hero-chips">
+            <span className="hero-chip">
+              <Layers size={13} /> Current phase: {currentPhase.short}
+            </span>
+            <span className="hero-chip">
+              <CalendarDays size={13} /> {dayNum === 0 ? `Starts ${startLabel}` : `Day ${dayNum}`}
+            </span>
+            {plan.hasTarget && targetDate && (
+              <span className="hero-chip">
+                <Flag size={13} /> Target {formatDateShort(targetDate)}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="hero-ring">
+          <ProgressRing percent={stats.overallPercent} size={148} stroke={11} color="#ffffff" track="rgba(255,255,255,0.22)">
+            <div className="hero-ring-text">
+              <strong>{stats.overallPercent}%</strong>
+              <span>curriculum</span>
+            </div>
+          </ProgressRing>
+          <div className="hero-ring-caption">
+            {stats.completedLessons} of {stats.totalLessons} lessons complete
+          </div>
+        </div>
+      </section>
+
+      {/* ── Stat cards ─────────────────────────────────────── */}
+      <section className="stat-grid" aria-label="Your stats">
+        <div className="stat-card tone-indigo">
+          <div className="stat-card-head">
+            <div className="stat-icon">
+              <BookOpen size={17} />
+            </div>
+            <span className="stat-kicker">Coverage</span>
+            <StatTrend />
+          </div>
+          <div className="stat-value">
+            {stats.completedLessons}
+            <span className="stat-of"> / {stats.totalLessons}</span>
+          </div>
+          <div className="stat-label">Lessons completed</div>
+        </div>
+        <div className="stat-card tone-teal">
+          <div className="stat-card-head">
+            <div className="stat-icon">
+              <Clock size={17} />
+            </div>
+            <span className="stat-kicker">Study time</span>
+            <StatTrend />
+          </div>
+          <div className="stat-value">{formatMinutes(stats.totalMinutes)}</div>
+          <div className="stat-label">Total logged · {formatMinutes(stats.todayMinutes)} today</div>
+        </div>
+        <div className="stat-card tone-amber">
+          <div className="stat-card-head">
+            <div className="stat-icon">
+              <Flame size={17} />
+            </div>
+            <span className="stat-kicker">Streak</span>
+            <StatTrend />
+          </div>
+          <div className="stat-value">
+            {stats.streak}
+            <span className="stat-of"> day{stats.streak === 1 ? '' : 's'}</span>
+          </div>
+          <div className="stat-label">Current streak · best {stats.longest}</div>
+        </div>
+        <div className="stat-card tone-emerald">
+          <div className="stat-card-head">
+            <div className="stat-icon">
+              <Target size={17} />
+            </div>
+            <span className="stat-kicker">Accuracy</span>
+            <StatTrend />
+          </div>
+          <div className="stat-value">{stats.quizzesTaken > 0 ? `${stats.quizAccuracy}%` : '—'}</div>
+          <div className="stat-label">
+            Quiz accuracy · {stats.quizzesTaken} attempt{stats.quizzesTaken === 1 ? '' : 's'}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Your schedule ──────────────────────────────────── */}
+      <section className="card schedule-card" aria-label="Your study schedule">
+        <div className="card-head">
+          <div>
+            <div className="card-kicker">Your calendar</div>
+            <h3 className="card-title">
+              <CalendarDays size={18} /> Study schedule
+            </h3>
+            <p className="card-sub">
+              Built around the start date, daily goal and target you chose — change any of them in Settings.
+            </p>
+          </div>
+          <span className={`pace-pill pace-${plan.pace}`}>{PACE_LABEL[plan.pace]}</span>
+        </div>
+        <div className="schedule-summary-grid">
+          <div className="schedule-summary-tile">
+            <span className="schedule-summary-label">Start date</span>
+            <strong>{formatDateShort(state.startDate)}</strong>
+            <small>{dayNum === 0 ? `Starts in ${plural(daysToStart, 'day')}` : `Day ${dayNum}`}</small>
+          </div>
+          <div className="schedule-summary-tile">
+            <span className="schedule-summary-label">Daily goal</span>
+            <strong>{formatMinutes(state.dailyGoalMinutes)}</strong>
+            <small>{formatMinutes(stats.todayMinutes)} logged today</small>
+          </div>
+          <div className="schedule-summary-tile">
+            <span className="schedule-summary-label">Target date</span>
+            <strong>{plan.hasTarget && targetDate ? formatDateShort(targetDate) : 'No deadline'}</strong>
+            <small>
+              {plan.hasTarget && plan.daysToTarget !== null
+                ? plan.daysToTarget >= 0
+                  ? `${plural(plan.daysToTarget, 'day')} to go`
+                  : `${plural(Math.abs(plan.daysToTarget), 'day')} past target`
+                : 'Go at your own pace'}
+            </small>
+          </div>
+          <div className="schedule-summary-tile">
+            <span className="schedule-summary-label">Projected finish</span>
+            <strong>{formatDateShort(plan.projectedFinish)}</strong>
+            <small>
+              {plan.daysNeededAtGoal === 0
+                ? 'All curriculum minutes covered'
+                : `${plural(plan.daysNeededAtGoal, 'study day')} at ${formatMinutes(state.dailyGoalMinutes)} / day`}
+            </small>
+          </div>
+        </div>
+        {plan.hasTarget && plan.pace !== 'done' && (
+          <p className={`schedule-note pace-${plan.pace}`}>
+            <TrendingUp size={14} aria-hidden="true" />
+            {plan.pace === 'target-passed' ? (
+              <span>
+                Your target date has passed. Pick a new target in Settings, or keep going with no deadline.
+              </span>
+            ) : plan.requiredPerDay !== null ? (
+              <span>
+                To finish by <strong>{targetDate ? formatDateShort(targetDate) : 'your target'}</strong> you need about{' '}
+                <strong>{formatMinutes(plan.requiredPerDay)}</strong> per day.{' '}
+                {plan.pace === 'on-pace' && plan.deltaDays !== null
+                  ? `At ${formatMinutes(state.dailyGoalMinutes)} a day you have ${plural(plan.deltaDays, 'day')} to spare.`
+                  : plan.deltaDays !== null
+                    ? `At ${formatMinutes(state.dailyGoalMinutes)} a day you are ${plural(Math.abs(plan.deltaDays), 'day')} short — try a longer daily goal.`
+                    : ''}
+              </span>
+            ) : (
+              <span>Pick a target date after today to see the pace it needs.</span>
+            )}
+          </p>
+        )}
+        <div className="schedule-card-actions">
+          <a className="btn btn-secondary btn-sm" href="#/settings">
+            Adjust schedule <ArrowRight size={14} />
+          </a>
+        </div>
+      </section>
+
+      {/* ── Up next + daily goal ───────────────────────────── */}
+      <section className="dash-grid">
+        <div className="card upnext-card">
+          <div className="card-head">
+            <div>
+              <div className="card-kicker">Up next · lesson queue</div>
+              <h3 className="card-title">Up next</h3>
+            </div>
+            {nextLesson && nextPhase && (
+              <span className="phase-chip phase-tint" style={phaseTint(nextPhase)}>
+                {nextPhase.short}
+              </span>
+            )}
+          </div>
+          {nextLesson && nextPhase ? (
+            <>
+              <div className="upnext-meta">
+                <span>
+                  Lesson {nextLesson.order + 1} of {stats.totalLessons}
+                </span>
+                <span>·</span>
+                <span>{nextLesson.minutes} min read</span>
+                <span>·</span>
+                <span>{nextLesson.quiz.length} quiz questions</span>
+              </div>
+              <h4 className="upnext-title">{nextLesson.title}</h4>
+              <p className="upnext-sub">{nextLesson.subtitle}</p>
+              <div className="chip-row">
+                {nextLesson.tags.map((t) => (
+                  <span key={t} className="tag">
+                    {t}
+                  </span>
+                ))}
+              </div>
+              <div className="upnext-actions">
+                <a className="btn btn-primary" href={`#/lessons/${nextLesson.id}`}>
+                  {stats.completedLessons === 0 ? 'Start lesson' : 'Continue lesson'} <ArrowRight size={16} />
+                </a>
+                <a className="btn btn-secondary" href="#/lessons">
+                  All lessons
+                </a>
+              </div>
+            </>
+          ) : (
+            <>
+              <h4 className="upnext-title">Every lesson is complete ✅</h4>
+              <p className="upnext-sub">
+                Keep your knowledge sharp with mixed quizzes, flashcards, and the interview preparation lesson.
+              </p>
+              <div className="upnext-actions">
+                <a className="btn btn-primary" href="#/practice">
+                  Mixed quiz <ArrowRight size={16} />
+                </a>
+                <a className="btn btn-secondary" href="#/lessons/cdm-interview-qa">
+                  Interview prep
+                </a>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="card goal-card">
+          <div className="card-head">
+            <div>
+              <div className="card-kicker">Daily target</div>
+              <h3 className="card-title">Today&apos;s goal</h3>
+            </div>
+            <span className="pill">{state.dailyGoalMinutes} min target</span>
+          </div>
+          <div className="goal-body">
+            <ProgressRing percent={goalPct} size={132} stroke={11} color={goalPct >= 100 ? 'var(--success)' : 'var(--primary)'}>
+              <div className="goal-ring-text">
+                <strong>{stats.todayMinutes}</strong>
+                <span>of {state.dailyGoalMinutes} min</span>
+              </div>
+            </ProgressRing>
+            <div className="goal-side">
+              <p className="goal-msg">
+                {goalPct >= 100
+                  ? 'Daily goal smashed! Every extra minute is a bonus.'
+                  : stats.todayMinutes > 0
+                    ? `${Math.max(0, state.dailyGoalMinutes - stats.todayMinutes)} minutes left to hit today's goal.`
+                    : 'Start a focus session and log your first minutes.'}
+              </p>
+              <a className="btn btn-primary btn-sm" href="#/focus">
+                <Timer size={15} /> Start focusing
+              </a>
+              <a className="btn btn-secondary btn-sm" href="#/practice?tab=flashcards">
+                Review flashcards
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Today's plan / preview ─────────────────────────── */}
+      {(todayPlan || previewPlan) && (
+        <section className="card plan-card">
+          <div className="card-head">
+            <div>
+              <div className="card-kicker">{todayPlan ? 'Day schedule' : 'Day 1 preview'}</div>
+              <h3 className="card-title">
+                <ListChecks size={18} /> {todayPlan ? `Today's plan — ${todayPlan.title}` : 'Preview: Day 1 plan'}
+              </h3>
+              <p className="card-sub">
+                {todayPlan
+                  ? 'Tick tasks off as you finish them — a balanced mix of reading, practice and review.'
+                  : `Here is what your first day will look like on ${formatDateShort(state.startDate)}. You can even get a head start.`}
+              </p>
+            </div>
+            {todayPlan && (
+              <span className="badge">
+                {todayPlan.tasks.filter((t) => state.tasks[t.id]).length}/{todayPlan.tasks.length} done
+              </span>
+            )}
+          </div>
+          {(() => {
+            const planTasks = todayPlan ?? previewPlan!;
+            return (
+              <>
+                <ul className="task-list">
+                  {planTasks.tasks.map((t) => {
+                    const done = Boolean(state.tasks[t.id]);
+                    return (
+                      <li key={t.id}>
+                        <button
+                          type="button"
+                          className={`task-item${done ? ' done' : ''}`}
+                          onClick={() => toggleTask(t.id)}
+                          aria-pressed={done}
+                        >
+                          {done ? <CheckCircle2 size={19} /> : <Circle size={19} />}
+                          <span className="task-text">{t.text}</span>
+                          {t.minutes && <span className="task-min">{t.minutes} min</span>}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {planTasks.lessonIds.length > 0 && (
+                  <div className="plan-links">
+                    <span className="muted small">Related lessons:</span>
+                    {planTasks.lessonIds.map((id) => {
+                      const l = LESSON_MAP[id];
+                      return l ? (
+                        <a key={id} className="link-chip" href={`#/lessons/${id}`}>
+                          {l.title} <ArrowRight size={13} />
+                        </a>
+                      ) : null;
+                    })}
+                  </div>
+                )}
+              </>
+            );
+          })()}
+        </section>
+      )}
+
+      {dayNum > WEEK_ONE_PLAN.length && (
+        <section className="card plan-card">
+          <div className="card-head">
+            <div>
+              <div className="card-kicker">Everyday rhythm</div>
+              <h3 className="card-title">
+                <ListChecks size={18} /> Suggested study block
+              </h3>
+              <p className="card-sub">
+                A repeatable session that works on any study day — shrink or stretch it to fit your{' '}
+                {formatMinutes(state.dailyGoalMinutes)} daily goal.
+              </p>
+            </div>
+          </div>
+          <ul className="task-list static">
+            <li className="task-row">
+              <span className="task-bullet">1</span>
+              <span className="task-text">
+                Read the next lesson and write a short summary in your own words
+                {nextLesson ? ` — ${nextLesson.title}` : ''}
+              </span>
+              <span className="task-min">25 min</span>
+            </li>
+            <li className="task-row">
+              <span className="task-bullet">2</span>
+              <span className="task-text">Finish the lesson quiz and note every question you missed</span>
+              <span className="task-min">10 min</span>
+            </li>
+            <li className="task-row">
+              <span className="task-bullet">3</span>
+              <span className="task-text">
+                Practise in the Lab — visit windows, study-day maths, SDTM domains or a SQL/SAS snippet
+              </span>
+              <span className="task-min">15 min</span>
+            </li>
+            <li className="task-row">
+              <span className="task-bullet">4</span>
+              <span className="task-text">Review flashcards or a mixed quiz to close weak spots</span>
+              <span className="task-min">10 min</span>
+            </li>
+          </ul>
+        </section>
+      )}
+
+      {/* ── Roadmap progress ───────────────────────────────── */}
+      <section className="card">
+        <div className="card-head">
+          <div>
+            <div className="card-kicker">Curriculum status</div>
+            <h3 className="card-title">
+              <Layers size={18} /> Roadmap progress
+            </h3>
+            <p className="card-sub">
+              Eight phases from clinical research foundations to a job-ready CDM portfolio.
+            </p>
+          </div>
+          <a className="btn btn-secondary btn-sm" href="#/roadmap">
+            Open roadmap <ArrowRight size={14} />
+          </a>
+        </div>
+        <div className="phase-progress-grid">
+          {PHASES.map((p) => {
+            const ps = stats.phaseProgress[p.id];
+            const pct = ps?.percent ?? 0;
+            return (
+              <a key={p.id} href="#/roadmap" className="phase-progress-row">
+                <span className="phase-dot" style={{ background: p.color }} />
+                <div className="phase-progress-main">
+                  <div className="phase-progress-head">
+                    <span className="phase-progress-name">{p.short}</span>
+                    <span className="phase-progress-count">
+                      {ps?.completed ?? 0}/{ps?.total ?? 0}
+                    </span>
+                  </div>
+                  <div className="progress">
+                    <div className="progress-bar" style={{ width: `${pct}%`, background: p.color }} />
+                  </div>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ── Achievements ───────────────────────────────────── */}
+      <section className="card">
+        <div className="card-head">
+          <div>
+            <div className="card-kicker">Milestones</div>
+            <h3 className="card-title">
+              <Award size={18} /> Achievements
+            </h3>
+            <p className="card-sub">
+              {unlocked} of {ACHIEVEMENTS.length} unlocked — keep collecting.
+            </p>
+          </div>
+        </div>
+        <div className="ach-grid">
+          {ACHIEVEMENTS.map((a) => {
+            const isUnlocked = a.unlocked(stats);
+            const Icon = isUnlocked ? ACH_ICON[a.icon] : Lock;
+            return (
+              <div key={a.id} className={`ach-tile${isUnlocked ? ' unlocked' : ' locked'}`}>
+                <div className="ach-icon">
+                  <Icon size={18} />
+                </div>
+                <div>
+                  <div className="ach-title">{a.title}</div>
+                  <div className="ach-desc">{a.description}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
